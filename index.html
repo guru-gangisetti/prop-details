@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funded Desk | 15-Account Prop Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Soft Ambient Background Glows -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- 1. Supabase Auth Login Gate -->
+  <div id="authGate" class="modal-backdrop">
+    <div class="glass-modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">SECURE DESK</span>
+          <h2>Funded Desk Login</h2>
+        </div>
+      </div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="Enter your Supabase email" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <p id="authError" class="error-text"></p>
+        <button type="submit" class="btn btn-gradient-primary w-full">Unlock Command Center</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. First-Time 15-Account Setup Wizard -->
+  <div id="setupModal" class="modal-backdrop hidden">
+    <div class="glass-modal setup-modal-size">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">ACCOUNT ONBOARDING</span>
+          <h2>Configure Your 15 Funded Accounts</h2>
+          <p class="subtitle">Enter your account IDs or labels for each firm (5 accounts each).</p>
+        </div>
+        <button id="closeSetupBtn" class="close-btn hidden">&times;</button>
+      </div>
+
+      <form id="setupForm">
+        <div class="setup-columns">
+          <!-- Column 1: Take Profit Trader -->
+          <div class="setup-col col-tpt">
+            <div class="setup-col-head">
+              <span class="firm-pill pill-tpt">Take Profit Trader</span>
+              <small>$25K • $2,000 Target Buffer • 20% Firm Split</small>
+            </div>
+            <div id="setupInputsTPT" class="setup-inputs-list"></div>
+          </div>
+
+          <!-- Column 2: Lucid Trading -->
+          <div class="setup-col col-lucid">
+            <div class="setup-col-head">
+              <span class="firm-pill pill-lucid">Lucid Trading</span>
+              <small>$50K • $2,000 Buffer • 10% Firm Split</small>
+            </div>
+            <div id="setupInputsLucid" class="setup-inputs-list"></div>
+          </div>
+
+          <!-- Column 3: Tradeify -->
+          <div class="setup-col col-tradeify">
+            <div class="setup-col-head">
+              <span class="firm-pill pill-tradeify">Tradeify</span>
+              <small>$50K • $2,100 Buffer • 10% Firm Split</small>
+            </div>
+            <div id="setupInputsTradeify" class="setup-inputs-list"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-gradient-primary">Save All 15 Accounts & Launch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">FD</div>
+      <div>
+        <h1>Funded Desk</h1>
+        <span class="brand-sub">15 Funded Accounts • Multi-Firm Command</span>
+      </div>
+    </div>
+
+   <div class="topbar-actions">
+      <button id="currencyToggle" class="btn btn-glass">USD ($)</button>
+      <button id="openSetupBtn" class="btn btn-glass">Edit Account Names</button>
+      <button id="openLogModalBtn" class="btn btn-gradient-primary">+ Log Today's Profit</button>
+      <button id="openResetModalBtn" class="btn btn-glass-danger">Delete All Data</button>
+      <button id="logoutBtn" class="btn btn-glass-danger">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 0: Executive Master Summary & Visual Breakdown -->
+    <section class="master-overview-section">
+      <!-- Top 4 Master KPI Cards -->
+      <div class="master-kpi-grid">
+        <div class="master-kpi-card kpi-indigo">
+          <div class="kpi-icon-badge">💰</div>
+          <div>
+            <span class="kpi-title">Total Net Profit (After Cut)</span>
+            <strong class="kpi-num" id="masterTotalNetProfit">$0.00</strong>
+            <small class="kpi-sub">Active Net + Withdrawn</small>
+          </div>
+        </div>
+
+        <div class="master-kpi-card kpi-emerald">
+          <div class="kpi-icon-badge">🏦</div>
+          <div>
+            <span class="kpi-title">Withdrawn So Far (Net)</span>
+            <strong class="kpi-num text-green" id="masterTotalWithdrawn">$0.00</strong>
+            <small class="kpi-sub">Total payouts collected</small>
+          </div>
+        </div>
+
+        <div class="master-kpi-card kpi-sky">
+          <div class="kpi-icon-badge">🚀</div>
+          <div>
+            <span class="kpi-title">Ready to Withdraw Now</span>
+            <strong class="kpi-num" id="masterTotalReady">$0.00</strong>
+            <small class="kpi-sub">Net available above buffers</small>
+          </div>
+        </div>
+
+        <div class="master-kpi-card kpi-amber">
+          <div class="kpi-icon-badge">🛡️</div>
+          <div>
+            <span class="kpi-title">Locked in Buffers (Net)</span>
+            <strong class="kpi-num" id="masterBufferLocked">$0.00</strong>
+            <small class="kpi-sub">Protecting all 15 accounts</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Chart & Firm-by-Firm Net Breakdown -->
+      <div class="master-visual-grid">
+        <!-- Left: SVG Donut Chart of Net Profit by Firm -->
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Net Profit Share by Firm</h3>
+            <span class="badge-glow">AFTER FIRM CUT</span>
+          </div>
+          <div class="donut-layout">
+            <div class="donut-wrapper" id="firmDonutContainer">
+              <!-- SVG Donut rendered by app.js -->
+            </div>
+            <div class="donut-legend" id="firmDonutLegend">
+              <!-- Legend rendered by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Firm-by-Firm Payout & Buffer Progress Bars -->
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Firm Performance & Payout Pipeline</h3>
+            <span class="subtitle">Net After Split (TPT 80% • Lucid 90% • Tradeify 90%)</span>
+          </div>
+          <div id="firmMasterBreakdownList" class="firm-master-bars">
+            <!-- Stacked comparison bars rendered by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: Top 3 Firm Summary Cards (Today's Profit Breakdown) -->
+    <section class="firm-summary-grid">
+      <!-- Card 1: Take Profit Trader -->
+      <div class="firm-summary-card card-tpt">
+        <div class="summary-header">
+          <div>
+            <span class="firm-tag tag-tpt">25K ACCOUNTS</span>
+            <h3>Take Profit Trader</h3>
+          </div>
+          <span class="today-badge js-header-date">--</span>
+        </div>
+        <div id="summaryListTPT" class="summary-account-list"></div>
+        <div class="summary-footer">
+          <span>Total TPT Profit</span>
+          <strong id="summaryTotalTPT">$0.00</strong>
+        </div>
+      </div>
+
+      <!-- Card 2: Lucid Trading -->
+      <div class="firm-summary-card card-lucid">
+        <div class="summary-header">
+          <div>
+            <span class="firm-tag tag-lucid">50K DAILY</span>
+            <h3>Lucid Trading</h3>
+          </div>
+          <span class="today-badge js-header-date">--</span>
+        </div>
+        <div id="summaryListLucid" class="summary-account-list"></div>
+        <div class="summary-footer">
+          <span>Total Lucid Profit</span>
+          <strong id="summaryTotalLucid">$0.00</strong>
+        </div>
+      </div>
+
+      <!-- Card 3: Tradeify -->
+      <div class="firm-summary-card card-tradeify">
+        <div class="summary-header">
+          <div>
+            <span class="firm-tag tag-tradeify">50K DAILY</span>
+            <h3>Tradeify</h3>
+          </div>
+          <span class="today-badge js-header-date">--</span>
+        </div>
+        <div id="summaryListTradeify" class="summary-account-list"></div>
+        <div class="summary-footer">
+          <span>Total Tradeify Profit</span>
+          <strong id="summaryTotalTradeify">$0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Main Firm Tabs (5 Accounts per Tab) -->
+    <section class="tabs-section">
+      <div class="tabs-header">
+        <div class="firm-tabs" role="tablist">
+          <button class="tab-btn active-tpt" data-firm="TakeProfitTrader">
+            Take Profit Trader <span class="tab-count">5</span>
+          </button>
+          <button class="tab-btn" data-firm="Lucid">
+            Lucid Trading <span class="tab-count">5</span>
+          </button>
+          <button class="tab-btn" data-firm="Tradeify">
+            Tradeify <span class="tab-count">5</span>
+          </button>
+        </div>
+
+        <div class="tab-aggregate-pill" id="tabAggregateInfo"></div>
+      </div>
+
+      <div id="tabAccountsGrid" class="tab-accounts-grid"></div>
+    </section>
+
+    <!-- SECTION 3: Monthly Daily Profit Calendar -->
+    <section class="calendar-section">
+      <div class="calendar-header">
+        <div>
+          <h2>Monthly Profit Calendar</h2>
+          <p class="subtitle">Combined daily profit across all 15 accounts • Click any day to inspect</p>
+        </div>
+        <div class="calendar-controls">
+          <div class="month-total-pill">
+            <span>Before Cut: <strong id="calMonthGross">$0.00</strong></span>
+            <span class="pill-divider">|</span>
+            <span>After Cut: <strong id="calMonthNet">$0.00</strong></span>
+            <span class="pill-divider">|</span>
+            <span>Withdrawn: <strong id="calMonthWithdrawn" class="text-green">$0.00</strong></span>
+          </div>
+          <button id="prevMonthBtn" class="btn btn-glass">&larr; Prev</button>
+          <span id="calendarMonthLabel" class="month-label">November 2026</span>
+          <button id="nextMonthBtn" class="btn btn-glass">Next &rarr;</button>
+        </div>
+      </div>
+
+      <div class="calendar-weekdays">
+        <div>Sun</div>
+        <div>Mon</div>
+        <div>Tue</div>
+        <div>Wed</div>
+        <div>Thu</div>
+        <div>Fri</div>
+        <div>Sat</div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Log Today's Profit (Streamlined: Accounts, Date, Profit/Loss only) -->
+  <div id="logModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 540px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">SESSION LOGGER</span>
+          <h2>Log Daily Profit</h2>
+        </div>
+        <button id="closeLogModal" class="close-btn">&times;</button>
+      </div>
+
+      <form id="logForm">
+        <div class="form-group">
+          <div class="label-row">
+            <label>Select Accounts</label>
+            <div class="quick-select-btns">
+              <button type="button" class="mini-chip" onclick="selectFirmAccounts('TakeProfitTrader')">All TPT</button>
+              <button type="button" class="mini-chip" onclick="selectFirmAccounts('Lucid')">All Lucid</button>
+              <button type="button" class="mini-chip" onclick="selectFirmAccounts('Tradeify')">All Tradeify</button>
+              <button type="button" class="mini-chip" onclick="clearSelectedAccounts()">Clear</button>
+            </div>
+          </div>
+          <div id="logAccountCheckboxes" class="multi-account-box"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="logDate">Date</label>
+            <input type="date" id="logDate" required />
+          </div>
+          <div class="form-group">
+            <label for="logPnl">Profit / Loss ($ USD)</label>
+            <input type="number" step="0.01" id="logPnl" placeholder="e.g. 420 or -180" required />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelLogModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" class="btn btn-gradient-primary">Save Profit Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<!-- Modal: Withdraw Profit from Account -->
+  <div id="withdrawModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">PAYOUT DEDUCTION</span>
+          <h2 id="withdrawModalTitle">Withdraw Profit</h2>
+        </div>
+        <button id="closeWithdrawModal" class="close-btn">&times;</button>
+      </div>
+      <form id="withdrawForm">
+        <input type="hidden" id="withdrawAccId" />
+        <p id="withdrawHelperText" class="subtitle" style="margin-bottom: 1rem;"></p>
+        <div class="form-group">
+          <label for="withdrawAmount">Net Payout Amount After Firm Cut ($ USD)</label>
+          <input type="number" step="0.01" min="1" id="withdrawAmount" required />
+          <small id="withdrawGrossPreview" style="color: var(--text-muted); font-weight: 600; margin-top: 0.25rem;"></small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelWithdrawModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" class="btn btn-gradient-primary">Confirm Withdrawal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Adjust Single Account Equity / Buffer -->
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">ACCOUNT SETTINGS</span>
+          <h2 id="editTitle">Edit Account</h2>
+        </div>
+        <button id="closeEditModal" class="close-btn">&times;</button>
+      </div>
+      <form id="editForm">
+        <input type="hidden" id="editAccId" />
+        <div class="form-group">
+          <label for="editAccName">Account Name / ID</label>
+          <input type="text" id="editAccName" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editCurrBal">Current Equity ($)</label>
+            <input type="number" step="0.01" id="editCurrBal" required />
+          </div>
+          <div class="form-group">
+            <label for="editTargetBuf">Target Buffer ($)</label>
+            <input type="number" step="0.01" id="editTargetBuf" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelEditModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" class="btn btn-gradient-primary">Update Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Day Breakdown (When clicking a Calendar Date) -->
+  <div id="dayModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">DAILY BREAKDOWN</span>
+          <h2 id="dayModalTitle">Date Details</h2>
+        </div>
+        <button id="closeDayModal" class="close-btn">&times;</button>
+      </div>
+      <div id="dayModalBody" class="day-logs-list"></div>
+    </div>
+  </div>
+  <!-- Modal: Delete All Data (Password Re-Auth Required) -->
+  <div id="resetDataModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow" style="background:#ffe4e6; color:#be123c;">DANGER ZONE</span>
+          <h2>Delete All Data & Start Fresh</h2>
+        </div>
+        <button id="closeResetModal" class="close-btn">&times;</button>
+      </div>
+
+      <p class="subtitle" style="margin-bottom: 1rem;">
+        This will permanently delete all <strong>15 funded accounts</strong> and all <strong>daily profit/withdrawal logs</strong> from Supabase. Enter your login password to confirm.
+      </p>
+
+      <form id="resetDataForm">
+        <div class="form-group">
+          <label for="resetConfirmPassword">Confirm Your Password</label>
+          <input type="password" id="resetConfirmPassword" required placeholder="Enter your Supabase password" />
+        </div>
+        <p id="resetErrorText" class="error-text"></p>
+        <div class="modal-footer">
+          <button type="button" id="cancelResetModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" id="confirmResetBtn" class="btn btn-gradient-danger">Verify & Delete Everything</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
