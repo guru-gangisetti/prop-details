@@ -26,16 +26,18 @@ let calMonth = nyInitMonth - 1; // 0-indexed
 // - Tradeify: 50K start, $2,100 buffer, 10% firm fee (90% trader)
 const FIRM_CONFIG = {
   TakeProfitTrader: {
-    size: 25000,
-    firmBuffer: 1500,
+    size: 50000,
+    firmBuffer: 2000,
     personalBuffer: 2000,
+    dailyLossCap: 1000,
     firmCutPct: 0.20,
-    defaultPrefix: "TPT-25K-"
+    defaultPrefix: "TPT-50K-"
   },
   Lucid: {
     size: 50000,
     firmBuffer: 2000,
     personalBuffer: 2000,
+    dailyLossCap: 1000,
     firmCutPct: 0.10,
     defaultPrefix: "LUCID-50K-"
   },
@@ -43,11 +45,11 @@ const FIRM_CONFIG = {
     size: 50000,
     firmBuffer: 2100,
     personalBuffer: 2100,
+    dailyLossCap: 1000,
     firmCutPct: 0.10,
     defaultPrefix: "TRADEIFY-50K-"
   }
 };
-
 // ==========================================
 // 3. HELPERS (NEW YORK EST/EDT TRADING DATE)
 // ==========================================
@@ -288,10 +290,7 @@ function renderActiveFirmTab() {
     totalFirmEquity += currBal;
     totalFirmNetWithdrawable += netWithdrawable;
 
-    const bufferNote =
-      acc.firm === "TakeProfitTrader"
-        ? `Firm Min: ${formatMoney(firmBuf)} • Target: ${formatMoney(targetBuf)}`
-        : `Required Buffer: ${formatMoney(targetBuf)}`;
+    const bufferNote = `Required Buffer: ${formatMoney(targetBuf)}`;
 
     const card = document.createElement("div");
     card.className = "account-detail-card";
