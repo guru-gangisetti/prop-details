@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funded Desk | Evaluation Accounts Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Soft Ambient Background Glows -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Supabase Auth Login Gate -->
+  <div id="authGate" class="modal-backdrop">
+    <div class="glass-modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">SECURE DESK</span>
+          <h2>Evaluation Tracker Login</h2>
+        </div>
+      </div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="Enter your Supabase email" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <p id="authError" class="error-text"></p>
+        <button type="submit" class="btn btn-gradient-primary w-full">Unlock Evaluations</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" style="background: linear-gradient(135deg, #059669, #0284c7);">EV</div>
+      <div>
+        <h1>Evaluation Desk</h1>
+        <span class="brand-sub">50K Evals • $3,000 Target • $1,000 DLL • 40% Consistency</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <a href="index.html" class="btn btn-glass" style="text-decoration:none;">&larr; Funded Dashboard</a>
+      <button id="openAddEvalBtn" class="btn btn-glass">+ Add Eval Account</button>
+      <button id="openLogEvalBtn" class="btn btn-gradient-primary">+ Log Eval Profit</button>
+      <button id="logoutBtn" class="btn btn-glass-danger">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top 4 Eval Summary KPI Cards -->
+    <section class="master-kpi-grid" style="margin-bottom: 2rem;">
+      <div class="master-kpi-card kpi-indigo">
+        <div class="kpi-icon-badge">🎯</div>
+        <div>
+          <span class="kpi-title">Active Evals</span>
+          <strong class="kpi-num" id="kpiActiveEvals">0</strong>
+          <small class="kpi-sub">In progress toward $3,000</small>
+        </div>
+      </div>
+
+      <div class="master-kpi-card kpi-emerald">
+        <div class="kpi-icon-badge">🏆</div>
+        <div>
+          <span class="kpi-title">Ready to Fund</span>
+          <strong class="kpi-num text-green" id="kpiReadyToFund">0</strong>
+          <small class="kpi-sub">Hit target + 40% rule met</small>
+        </div>
+      </div>
+
+      <div class="master-kpi-card kpi-sky">
+        <div class="kpi-icon-badge">📈</div>
+        <div>
+          <span class="kpi-title">Today's Eval P&L</span>
+          <strong class="kpi-num" id="kpiEvalTodayPnl">$0.00</strong>
+          <small class="kpi-sub js-header-date">--</small>
+        </div>
+      </div>
+
+      <div class="master-kpi-card kpi-amber">
+        <div class="kpi-icon-badge">⚠️</div>
+        <div>
+          <span class="kpi-title">Consistency Warnings</span>
+          <strong class="kpi-num" id="kpiConsistencyWarnings">0</strong>
+          <small class="kpi-sub">Best day &gt; $1,200 (40%)</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Firm Tabs -->
+    <section class="tabs-section">
+      <div class="tabs-header">
+        <div class="firm-tabs" role="tablist">
+          <button class="tab-btn active-tpt" data-firm="ALL">All Firms</button>
+          <button class="tab-btn" data-firm="TakeProfitTrader">Take Profit Trader</button>
+          <button class="tab-btn" data-firm="Lucid">Lucid Trading</button>
+          <button class="tab-btn" data-firm="Tradeify">Tradeify</button>
+        </div>
+        <div class="tab-aggregate-pill">
+          <span>Max Allowed Single Day (at $3K target): <strong>$1,200.00</strong></span>
+        </div>
+      </div>
+
+      <div id="evalAccountsGrid" class="tab-accounts-grid"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Add New Evaluation Account -->
+  <div id="addEvalModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 440px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">NEW EVALUATION</span>
+          <h2>Add 50K Eval Account</h2>
+        </div>
+        <button id="closeAddEvalModal" class="close-btn">&times;</button>
+      </div>
+      <form id="addEvalForm">
+        <div class="form-group">
+          <label for="evalFirm">Prop Firm</label>
+          <select id="evalFirm" required>
+            <option value="TakeProfitTrader">Take Profit Trader (50K)</option>
+            <option value="Lucid">Lucid Trading (50K)</option>
+            <option value="Tradeify">Tradeify (50K)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="evalName">Account Name / ID</label>
+          <input type="text" id="evalName" required placeholder="e.g. EVAL-LUCID-01" />
+        </div>
+        <p class="subtitle" style="margin-bottom: 1rem;">
+          Defaults applied automatically: <strong>$50,000</strong> start • <strong>$3,000</strong> target • <strong>$1,000</strong> daily loss limit • <strong>40%</strong> consistency.
+        </p>
+        <div class="modal-footer">
+          <button type="button" id="cancelAddEvalModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" class="btn btn-gradient-primary">Create Eval Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Log Eval Profit / Loss -->
+  <div id="logEvalModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 540px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow">EVAL SESSION LOGGER</span>
+          <h2>Log Daily Eval P&L</h2>
+        </div>
+        <button id="closeLogEvalModal" class="close-btn">&times;</button>
+      </div>
+      <form id="logEvalForm">
+        <div class="form-group">
+          <div class="label-row">
+            <label>Select Active Eval Accounts</label>
+            <div class="quick-select-btns">
+              <button type="button" class="mini-chip" onclick="selectAllActiveEvals()">Select All</button>
+              <button type="button" class="mini-chip" onclick="clearEvalChecks()">Clear</button>
+            </div>
+          </div>
+          <div id="evalAccountCheckboxes" class="multi-account-box"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="evalLogDate">NY Trading Date</label>
+            <input type="date" id="evalLogDate" required />
+          </div>
+          <div class="form-group">
+            <label for="evalLogPnl">Profit / Loss ($ USD)</label>
+            <input type="number" step="0.01" id="evalLogPnl" placeholder="e.g. 650 or -400" required />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelLogEvalModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" class="btn btn-gradient-primary">Save Eval P&L</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Move Account to Funded -->
+  <div id="moveFundedModal" class="modal-backdrop hidden">
+    <div class="glass-modal" style="max-width: 440px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge-glow" style="background:#dcfce7; color:#15803d;">EVALUATION PASSED</span>
+          <h2 id="moveFundedTitle">Move to Funded Desk</h2>
+        </div>
+        <button id="closeMoveModal" class="close-btn">&times;</button>
+      </div>
+      <form id="moveFundedForm">
+        <input type="hidden" id="moveEvalId" />
+        <p class="subtitle" style="margin-bottom: 1rem;">
+          This will create a live <strong>$50,000 funded account</strong> in your main Funded Dashboard (`prop_accounts`) and mark this evaluation as <strong>Passed</strong>.
+        </p>
+        <div class="form-group">
+          <label for="newFundedName">New Funded Account Name / ID</label>
+          <input type="text" id="newFundedName" required placeholder="e.g. TPT-50K-06" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelMoveModal" class="btn btn-glass">Cancel</button>
+          <button type="submit" class="btn btn-gradient-primary">Confirm Move to Funded</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="evals.js"></script>
+</body>
+</html>

@@ -1290,3 +1290,64 @@ input:focus, select:focus {
     font-size: 0.78rem;
   }
 }
+/* Pre-Session Copy-Trade Readiness & Max Loss Guardrail (Improved Typography) */
+.risk-guardrail-box {
+  border-radius: 12px;
+  padding: 0.78rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.risk-box-ready {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #14532d;
+}
+
+.risk-box-caution {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+}
+
+.risk-box-danger {
+  background: #fff1f2;
+  border: 1px solid #fda4af;
+  color: #881337;
+}
+
+.risk-top-line,
+.risk-sub-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.risk-top-line strong,
+.risk-sub-line strong {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.risk-pill-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.risk-sub-line {
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.95;
+}
